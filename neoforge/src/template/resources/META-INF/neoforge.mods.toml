@@ -11,7 +11,7 @@ issueTrackerURL="${issues_url}"
     version="${version}"
     displayName="${mod_name}"
     displayURL="${homepage_url}"
-<% if (mod_icon) { %>    logoFile="${mod_icon}"
+<% if (mod_icon) { %>    iconFile="${mod_icon}"
 <% } %>    authors="${mod_authors}"
     description='''${mod_description}'''
 
