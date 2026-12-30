@@ -1,107 +1,225 @@
-buildscript {
-    repositories {
-        mavenCentral()
-        mavenLocal()
-        maven {
-            name = "forge"
-            url = "http://files.minecraftforge.net/maven"
-        }
-        maven {
-            name = "sonatype"
-            url = "https://oss.sonatype.org/content/repositories/snapshots/"
-        }
-    }
-    dependencies {
-        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '3.0.+', changing: true
-    }
-}
 plugins {
-    id 'com.github.johnrengelman.shadow' version '5.2.0'
+    id "idea"
+    id "maven-publish"
+    id "me.modmuss50.mod-publish-plugin" version "2.1.1" apply false
+    id "net.neoforged.moddev" version "2.0.80" apply false
+    id("fabric-loom") version("1.14.7") apply(false)
+    id("net.fabricmc.fabric-loom-companion") version("1.14.7")
+    id ("org.jetbrains.gradle.plugin.idea-ext") version "1.3"
 }
 
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'maven-publish'
-apply plugin: 'eclipse'
+def javaVersion = providers.gradleProperty("java_version").get().toInteger()
 
-version = "${minecraft_version}-${mod_version}"
-group = "noobanidus.mods"
-archivesBaseName = "biggerrabbithitboxes"
+ext.usesCompat = { String name ->
+    (findProperty("compat") ?: "").toString().split(",")*.trim().contains(name)
+}
 
-sourceCompatibility = '1.8'
-targetCompatibility = '1.8'
+allprojects {
+    version = "${rootProject.minecraft_version}-${rootProject.mod_version}"
+    group = rootProject.mod_group_id
 
-minecraft {
-    mappings channel: 'snapshot', version: "${mcp_mappings}"
+    repositories {
+        mavenLocal()
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://www.cursemaven.com"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("curse.maven")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://api.modrinth.com/maven/"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("maven.modrinth")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://maven.blamejared.com"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("mezz.jei")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "TerraformersMC"
+                    url = "https://maven.terraformersmc.com/"
+                }
+            }
+            filter {
+                includeGroupByRegex("dev\\.emi.*")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://maven.shedaniel.me"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("me.shedaniel.cloth")
+                includeGroupAndSubgroups("me.shedaniel")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "Team Resourceful"
+                    url = "https://maven.teamresourceful.com/repository/maven-public/"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("com.teamresourceful.resourcefulconfig")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Sherds API'
+                    url = 'https://dl.cloudsmith.io/public/thomasglasser/sherdsapi/maven/'
+                }
+            }
+            filter { includeGroupAndSubgroups "dev.thomasglasser.sherdsapi" }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'TommyLib'
+                    url = 'https://dl.cloudsmith.io/public/thomasglasser/tommylib/maven/'
+                }
+            }
+            filter { includeGroupAndSubgroups "dev.thomasglasser.tommylib" }
+        }
+    }
 
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    tasks.register('buildAndRelease') {
+        // matching() rather than tasks.build/tasks.publish: the root project has neither
+        dependsOn(tasks.matching { it.name == 'build' || it.name == 'publish' })
+    }
+}
 
-    runs {
-        client {
-            taskName 'runClient'
+subprojects {
+    apply plugin: "java-library"
+    apply plugin: "maven-publish"
+    apply plugin: "me.modmuss50.mod-publish-plugin"
+    project.group = rootProject.group
+    project.version = rootProject.version
 
-            workingDirectory project.file('run')
+    base {
+        archivesName.set("${rootProject.mod_id}-${name}")
+    }
 
-            //property 'forge.logging.markers', 'CORE,REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
+    dependencies {
+        compileOnly "org.jetbrains:annotations:${jetbrains_annotations_version}"
+        compileOnly("com.google.auto.service:auto-service-annotations:${rootProject.auto_service_version}")
+        annotationProcessor("com.google.auto.service:auto-service:${rootProject.auto_service_version}")
+    }
 
-            mods {
-                biggerrabbithitboxes {
-                    source sourceSets.main
+    // neoforge.mods.toml / fabric.mod.json / anything else in src/template/resources
+    apply from: rootProject.file("gradle/templates.gradle")
+
+    java {
+        if (JavaVersion.current() < JavaVersion.toVersion(javaVersion)) {
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(javaVersion)
+            }
+        } else {
+            sourceCompatibility = JavaVersion.toVersion(javaVersion)
+            targetCompatibility = JavaVersion.toVersion(javaVersion)
+        }
+
+        withSourcesJar()
+    }
+
+    javadoc {
+        options.tags = ["reason"]
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release.set(javaVersion)
+    }
+
+    publishing {
+        tasks.publish.dependsOn build
+
+        publications {
+            "${project.name}"(MavenPublication) {
+                artifactId = "${rootProject.mod_id}-${name}"
+                artifact jar
+                artifact project.sourcesJar {
+                    archiveClassifier.set('sources')
+                }
+
+                pom {
+                    name = rootProject.mod_name
+                    description = rootProject.findProperty("mod_tagline") ?: rootProject.mod_description
+                    url = rootProject.sources_url
+
+                    scm {
+                        connection = "scm:git:${rootProject.sources_url}.git"
+                        developerConnection = "scm:git:${rootProject.sources_url}.git"
+                        url = rootProject.sources_url
+                    }
+
+                    licenses {
+                        license {
+                            name = rootProject.mod_license
+                            url = rootProject.license_url
+                        }
+                    }
+
+                    developers {
+                        developer {
+                            id = rootProject.developer_id
+                            name = rootProject.developer_name
+                            email = rootProject.developer_email
+                        }
+                    }
                 }
             }
         }
 
-        server {
-            taskName 'runServer'
-
-            workingDirectory project.file('run')
-
-            //property 'forge.logging.markers', 'CORE,REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                biggerrabbithitboxes {
-                    source sourceSets.main
+        repositories {
+            // Without this guard an unset variable publishes to file:///null
+            def localMaven = System.getenv("local_maven")
+            if (localMaven) {
+                maven {
+                    url = "file:///${localMaven}"
                 }
             }
         }
+    }
 
-        data {
-            taskName 'runData'
+    tasks.build.mustRunAfter tasks.clean
+    tasks.publish.mustRunAfter tasks.build
+    tasks.publishMods.mustRunAfter tasks.publish
+    tasks.buildAndRelease.dependsOn(tasks.clean, tasks.publish, tasks.publishMods)
+}
 
-            workingDirectory project.file('run')
+tasks.register("tagVersion") {
+    doLast {
+        def utils = project.objects.newInstance(ExecUtils)
+        def tagName = "${findProperty('git_tag_prefix') ?: ''}${minecraft_version}-${mod_version}"
 
-            environment 'target', 'fmluserdevdata'
-
-            //property 'forge.logging.markers', 'CORE,REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-
-            mods {
-                biggerrabbithitboxes {
-                    source sourceSets.main
-                }
-            }
-
-            args '--mod', 'biggerrabbithitboxes', '--all', '--output', '"' + rootProject.file('src/generated/resources/') + '"',
-                    '--existing', '"' + rootProject.file('src/main/resources') + '"'//, '--existing', '"' + rootProject.file('src/generated/resources') + '"'
-
+        def existing = utils.getExecOutput(["git", "tag", "--list", tagName])
+        if (existing == tagName) {
+            println "Tag $tagName already exists. Skipping."
+            return
         }
-    }
-}
 
-sourceSets.main.resources {
-    srcDir 'src/generated/resources'
-}
-
-repositories {
-    maven {
-        url "http://maven.tterrag.com/"
+        println "Creating git tag $tagName"
+        utils.getExecOutput(["git", "tag", tagName])
     }
-    maven { // JEI
-        url "http://dvs1.progwml6.com/files/maven"
-    }
-}
-
-dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 }

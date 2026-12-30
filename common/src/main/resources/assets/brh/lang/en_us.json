@@ -1,0 +1,14 @@
+{
+  "brh.config.title": "Bigger Rabbit Hitboxes",
+  "brh.config.desc": "Options relating to rabbit and silverfish hitboxes",
+  "brh.config.rabbit_width": "Rabbit width",
+  "brh.config.rabbit_width.desc": "Width of the rabbit hitbox. [default: 0.8]",
+  "brh.config.rabbit_height": "Rabbit height",
+  "brh.config.rabbit_height.desc": "Height of the rabbit hitbox. [default: 1.0]",
+  "brh.config.modify_silverfish": "Modify silverfish",
+  "brh.config.modify_silverfish.desc": "Whether or not silverfish should also be affected. [default: true]",
+  "brh.config.silverfish_width": "Silverfish width",
+  "brh.config.silverfish_width.desc": "Width of the silverfish hitbox. [default: 1.3]",
+  "brh.config.silverfish_height": "Silverfish height",
+  "brh.config.silverfish_height.desc": "Height of the silverfish hitbox. [default: 1.0]"
+}
