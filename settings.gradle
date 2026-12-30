@@ -22,7 +22,7 @@ if (!modPropertiesFile.exists()) {
 def modProperties = new Properties()
 modPropertiesFile.withReader("UTF-8") { modProperties.load(it) }
 
-rootProject.name = modProperties.getProperty("mod_name").replaceAll('[/:<>"?*|]', '')
+rootProject.name = modProperties.getProperty("mod_name")
 
 gradle.beforeProject { project ->
     if (project == project.rootProject) {

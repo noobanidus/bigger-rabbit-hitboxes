@@ -25,10 +25,12 @@ dependencies {
     implementation("io.github.llamalad7:mixinextras-neoforge:${rootProject.mixin_extras_version}")
 
     if (usesCompat("sherds")) {
-        compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${minecraft_version}:${sherdsapi_version}"
+        compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${sherds_minecraft_version}:${sherdsapi_version}"
+        runtimeOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${sherds_minecraft_version}:${sherdsapi_version}"
     }
     if (usesCompat("jade")) {
-        implementation "maven.modrinth:jade:${rootProject.jade_version}+neoforge"
+        compileOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
+        //runtimeOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
     }
     if (usesCompat("resourceful_config")) {
         jarJar(implementation("com.teamresourceful.resourcefulconfig:resourcefulconfig-neoforge-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"))
@@ -45,22 +47,8 @@ dependencies {
     }
 }
 
-sourceSets {
-    gameTest {
-        java.srcDirs = ['src/gametest/java']
-        resources.srcDirs = ['src/gametest/resources']
-        compileClasspath += sourceSets.main.output + configurations.compileClasspath
-        runtimeClasspath += output + sourceSets.main.runtimeClasspath
-    }
-}
-
 neoForge {
     version = project.neoforge_version
-
-    parchment {
-        minecraftVersion = project.parchment_minecraft_version
-        mappingsVersion = project.parchment_mappings_version
-    }
 
     // Common's AT has to be applied here too, because common's sources are compiled in this project.
     // (The generated neoforge.mods.toml lists the same files, so they also apply in production.)
@@ -78,7 +66,6 @@ neoForge {
     }
 
     validateAccessTransformers.set(true)
-    addModdingDependenciesTo(sourceSets.gameTest)
 
     mods {
         // define mod <-> source bindings
@@ -88,9 +75,6 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
             sourceSet(common.sourceSets.main)
-        }
-        "${mod_id}_gametest" {
-            sourceSet(sourceSets.gameTest)
         }
     }
 
@@ -126,15 +110,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        gameTestServer {
-            type = "gameTestServer"
-            sourceSet = sourceSets.gameTest
-            loadedMods.add(mods."${mod_id}_gametest")
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
         clientData {
-            data()
+            clientData()
             programArguments.addAll '--all', '--mod', project.mod_id,
                     '--existing', common.file("src/main/resources").absolutePath,
                     '--output', common.file("src/generated/resources").absolutePath
