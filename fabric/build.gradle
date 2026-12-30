@@ -28,10 +28,6 @@ dependencies {
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
     implementation("io.github.llamalad7:mixinextras-fabric:${rootProject.mixin_extras_version}")
 
-    if (usesCompat("sherds")) {
-        compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-fabric-${sherds_minecraft_version}:${sherdsapi_version}"
-        runtimeOnly "dev.thomasglasser.sherdsapi:sherdsapi-fabric-${sherds_minecraft_version}:${sherdsapi_version}"
-    }
     if (usesCompat("jade")) {
         compileOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"
         runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"

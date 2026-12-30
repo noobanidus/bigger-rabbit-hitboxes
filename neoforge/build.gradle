@@ -24,10 +24,6 @@ dependencies {
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
     implementation("io.github.llamalad7:mixinextras-neoforge:${rootProject.mixin_extras_version}")
 
-    if (usesCompat("sherds")) {
-        compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${sherds_minecraft_version}:${sherdsapi_version}"
-        runtimeOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${sherds_minecraft_version}:${sherdsapi_version}"
-    }
     if (usesCompat("jade")) {
         compileOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
         //runtimeOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
